@@ -344,15 +344,22 @@ def chat_telegram(token, estado, log=print):
     if not resp.get("ok"):
         log(f"[telegram] o Telegram recusou o token ({resp.get('description')}): confira se cadastrou o token mais recente")
         return None
-    for upd in reversed(resp.get("result") or []):
-        msg = upd.get("message") or upd.get("edited_message") or {}
-        if (msg.get("chat") or {}).get("type") == "private":
-            chat = str(msg["chat"]["id"])
-            if estado is not None:
-                estado["telegram_chat_id"] = chat
-            log(f"[telegram] conversa encontrada ({msg['chat'].get('first_name', '')}) e salva")
-            return chat
-    log("[telegram] não achei sua conversa: abra o seu bot no Telegram, toque em Iniciar (/start) e rode de novo")
+    atualizacoes = resp.get("result") or []
+    for upd in reversed(atualizacoes):
+        for tipo in ("message", "edited_message", "my_chat_member"):
+            chat_info = (upd.get(tipo) or {}).get("chat") or {}
+            if chat_info.get("type") == "private" and chat_info.get("id"):
+                chat = str(chat_info["id"])
+                if estado is not None:
+                    estado["telegram_chat_id"] = chat
+                log(f"[telegram] conversa encontrada ({chat_info.get('first_name', '')}) e salva")
+                return chat
+    eu = (telegram_api(token, "getMe").get("result") or {}).get("username")
+    tipos = sorted({k for u in atualizacoes for k in u if k != "update_id"})
+    log(
+        f"[telegram] não achei sua conversa com @{eu} ({len(atualizacoes)} atualizações: {tipos or 'nenhuma'}). "
+        f"Abra t.me/{eu}, toque em Iniciar (/start) e rode de novo"
+    )
     return None
 
 
