@@ -1,0 +1,42 @@
+{
+  "produtos": [
+    {
+      "nome": "Galaxy Tab S10 FE+ (13\") Wi-Fi",
+      "zoom": "/tablet-ipad/tablet-samsung-galaxy-sm-x620nz-128gb-13-android-13-mp-filma-em-4k",
+      "preco_alvo": 2500,
+      "palavras_cupom": ["tab-s10-fe-plus", "tab-s10-fe+", "s10-fe-plus", "sm-x620", "x620"]
+    },
+    {
+      "nome": "Galaxy Tab S10 FE+ (13\") 5G",
+      "zoom": "/tablet-ipad/tablet-samsung-galaxy-tab-s10-fe-plus-128gb-8-gb-5g-bsm-x626b-13-1-android",
+      "preco_alvo": 2500,
+      "palavras_cupom": ["tab-s10-fe-plus", "s10-fe-plus", "sm-x626", "x626"]
+    },
+    {
+      "nome": "Galaxy Tab S10 FE (10,9\") Wi-Fi",
+      "zoom": "/tablet-ipad/tablet-samsung-galaxy-tab-s10-fe-128gb-8-gb-sm-x520n-10-9-android-13-mp",
+      "preco_alvo": 2300,
+      "palavras_cupom": ["tab-s10-fe-128", "tab-s10-fe-wifi", "sm-x520", "x520"]
+    },
+    {
+      "nome": "Galaxy Tab S10 Lite 128GB Wi-Fi",
+      "zoom": "/tablet-ipad/tablet-samsung-galaxy-tab-s10-lite-128gb-6-gb-sm-x400n-10-9-android-8-mp",
+      "preco_alvo": 2000,
+      "palavras_cupom": ["tab-s10-lite", "sm-x400", "x400"]
+    },
+    {
+      "nome": "Galaxy Tab S10 Lite 256GB Wi-Fi",
+      "zoom": "/tablet-ipad/tablet-samsung-galaxy-tab-s10-lite-256gb-8-gb-sm-x400n-10-9-android-mp",
+      "preco_alvo": 2100,
+      "palavras_cupom": ["tab-s10-lite", "sm-x400", "x400"]
+    }
+  ],
+  "ajustes": {
+    "realertar_depois_de_horas": 24,
+    "realertar_se_cair_mais_reais": 30,
+    "resumo_diario": true,
+    "hora_resumo_diario": 20,
+    "cupons_por_loja_no_alerta": 3,
+    "cupons_de_banco_que_posso_usar": []
+  }
+}

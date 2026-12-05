@@ -1,0 +1,55 @@
+name: Monitor de preços
+
+on:
+  schedule:
+    - cron: "17 * * * *" # a cada hora (o GitHub pode atrasar alguns minutos)
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "normal = verificar agora | teste = mandar mensagem de teste | resumo = mandar resumo agora"
+        type: choice
+        options: [normal, teste, resumo]
+        default: normal
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monitor-precos
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verificar preços e cupons
+        env:
+          MODO: ${{ github.event.inputs.modo || 'normal' }}
+          CALLMEBOT_PHONE: ${{ secrets.CALLMEBOT_PHONE }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          case "$MODO" in
+            teste)  python monitor.py --teste ;;
+            resumo) python monitor.py --resumo ;;
+            *)      python monitor.py ;;
+          esac
+
+      - name: Salvar estado (evita alertas repetidos)
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add estado.json 2>/dev/null || exit 0
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "estado: atualização automática"
+          git pull --rebase --quiet || true
+          git push
