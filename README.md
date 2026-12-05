@@ -1,7 +1,7 @@
 # 🤖 Bot de preços — Galaxy Tab S10
 
 Robô que verifica **de hora em hora** os preços do Galaxy Tab S10 FE, S10 FE+ e S10 Lite,
-cruza com os **cupons ativos** das lojas e te avisa no **WhatsApp** quando algum fica abaixo do preço que você quer pagar.
+cruza com os **cupons ativos** das lojas e te avisa no **Telegram** (ou WhatsApp) quando algum fica abaixo do preço que você quer pagar.
 
 ## Como funciona
 
@@ -25,30 +25,33 @@ cruza com os **cupons ativos** das lojas e te avisa no **WhatsApp** quando algum
 
 ## Configuração (uns 10 minutos, uma vez só)
 
-### 1. Pegar sua chave do WhatsApp (CallMeBot, grátis)
-1. Abra <https://www.callmebot.com/blog/free-api-whatsapp-messages/>.
-2. Salve nos seus contatos o número de WhatsApp que aparece na página.
-3. Mande para esse contato a mensagem que a página indica (`I allow callmebot to send me messages`).
-4. Você recebe de volta uma **apikey** (um número). Guarde-a.
-
-> O CallMeBot só manda mensagens para o **seu próprio número**, e é feito para avisos pessoais como este.
+### 1. Criar o seu bot no Telegram (grátis, 2 minutos)
+1. No Telegram, procure **@BotFather** (tem o selo azul de verificado) e toque em **Iniciar**.
+2. Mande `/newbot`.
+3. Escolha um nome (ex.: `Preços Tablet`) e depois um usuário terminado em `bot` (ex.: `precos_tablet_vini_bot`).
+4. O BotFather responde com um **token**, parecido com `123456789:AAH...`. Copie esse token.
+   > O token é a "senha" do bot: não mande para ninguém nem cole em chats.
+5. Abra o link do seu bot (o BotFather manda um `t.me/...`) e toque em **Iniciar**. Sem isso, o bot não pode falar com você.
 
 ### 2. Colocar os arquivos no GitHub
-Crie um repositório **privado** (ex.: `bot-precos-tablet`) com os arquivos desta pasta.
+Envie os arquivos desta pasta para o repositório **privado** `bot-precos-tablet`.
 
-### 3. Cadastrar os segredos
-No repositório: **Settings → Secrets and variables → Actions → New repository secret**. Crie:
+### 3. Cadastrar o segredo
+No repositório: **Settings → Secrets and variables → Actions → New repository secret**:
 
 | Nome | Valor |
 |---|---|
-| `CALLMEBOT_PHONE` | seu número com país e DDD, ex.: `+5511999998888` |
-| `CALLMEBOT_APIKEY` | a apikey que você recebeu |
+| `TELEGRAM_BOT_TOKEN` | o token que o BotFather te deu |
 
-*(Opcional, Telegram)* `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID`. Se configurar os dois canais, recebe nos dois.
+Não precisa do ID do chat: na primeira execução, o bot acha a sua conversa e guarda.
+
+*(Opcional, WhatsApp pelo CallMeBot, quando tiver vaga)* `CALLMEBOT_PHONE` (ex.: `+5511999998888`) e `CALLMEBOT_APIKEY`.
+Passo a passo em <https://www.callmebot.com/blog/free-api-whatsapp-messages/>. Se configurar os dois canais, recebe nos dois.
 
 ### 4. Testar
 **Actions → Monitor de preços → Run workflow →** modo `teste` → **Run workflow**.
-Em até 1 minuto deve chegar um "✅ Teste do bot de preços" no WhatsApp.
+Em até 1 minuto deve chegar "✅ Teste do bot de preços" no Telegram.
+Se não chegar, confira se você tocou em **Iniciar** no seu bot e rode o teste de novo.
 Depois rode com o modo `resumo` para ver os preços atuais.
 
 Pronto. A partir daí ele roda sozinho de hora em hora.

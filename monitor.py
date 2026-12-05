@@ -315,7 +315,45 @@ def msg_resumo(resultados):
 
 
 # ---------------------------------------------------------------------- envio
-def enviar(texto, dry_run=False, log=print):
+def para_html_telegram(texto):
+    t = texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return re.sub(r"\*([^*\n]+)\*", r"<b>\1</b>", t)
+
+
+def telegram_api(token, metodo, dados=None):
+    url = f"https://api.telegram.org/bot{token}/{metodo}"
+    corpo = urllib.parse.urlencode(dados).encode() if dados else None
+    try:
+        with urllib.request.urlopen(url, data=corpo, timeout=30) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:  # a mensagem de erro nunca inclui o token
+        try:
+            return json.loads(e.read().decode())
+        except Exception:
+            return {"ok": False, "description": f"HTTP {e.code}"}
+    except Exception as e:
+        return {"ok": False, "description": type(e).__name__}
+
+
+def chat_telegram(token, estado, log=print):
+    """Usa TELEGRAM_CHAT_ID; se não houver, descobre pela última conversa com o bot e guarda no estado."""
+    chat = os.getenv("TELEGRAM_CHAT_ID") or (estado or {}).get("telegram_chat_id")
+    if chat:
+        return chat
+    resp = telegram_api(token, "getUpdates")
+    for upd in reversed(resp.get("result") or []):
+        msg = upd.get("message") or upd.get("edited_message") or {}
+        if (msg.get("chat") or {}).get("type") == "private":
+            chat = str(msg["chat"]["id"])
+            if estado is not None:
+                estado["telegram_chat_id"] = chat
+            log(f"[telegram] conversa encontrada ({msg['chat'].get('first_name', '')}) e salva")
+            return chat
+    log("[telegram] não achei sua conversa: abra o seu bot no Telegram, toque em Iniciar (/start) e rode de novo")
+    return None
+
+
+def enviar(texto, dry_run=False, log=print, estado=None):
     if dry_run:
         log("----- (dry-run) mensagem que seria enviada -----\n" + texto + "\n-----")
         return True
@@ -340,19 +378,25 @@ def enviar(texto, dry_run=False, log=print):
             except Exception as e:
                 log(f"[whatsapp] falhou: {e}")
             time.sleep(4)
-    token, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    chat = chat_telegram(token, estado, log) if token else None
     if token and chat:
-        dados = urllib.parse.urlencode(
-            {"chat_id": chat, "text": texto.replace("*", ""), "disable_web_page_preview": "true"}
-        ).encode()
-        try:
-            urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=dados, timeout=30)
-            log("[telegram] enviado")
-            ok = True
-        except Exception as e:
-            log(f"[telegram] falhou: {e}")
-    if not (tel and chave) and not (token and chat):
-        log("[aviso] nenhum canal configurado (CALLMEBOT_PHONE/CALLMEBOT_APIKEY ou TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID)")
+        partes = [texto[i : i + 3500] for i in range(0, len(texto), 3500)]
+        for parte in partes:
+            resp = telegram_api(
+                token,
+                "sendMessage",
+                {"chat_id": chat, "text": para_html_telegram(parte), "parse_mode": "HTML", "disable_web_page_preview": "true"},
+            )
+            if not resp.get("ok"):  # se a formatação der problema, manda texto simples
+                resp = telegram_api(token, "sendMessage", {"chat_id": chat, "text": parte.replace("*", "")})
+            if resp.get("ok"):
+                log("[telegram] enviado")
+                ok = True
+            else:
+                log(f"[telegram] falhou: {resp.get('description')}")
+    if not (tel and chave) and not token:
+        log("[aviso] nenhum canal configurado (TELEGRAM_BOT_TOKEN ou CALLMEBOT_PHONE/CALLMEBOT_APIKEY)")
     return ok
 
 
@@ -404,13 +448,15 @@ def main():
     ap.add_argument("--resumo", action="store_true")
     a = ap.parse_args()
 
+    estado = carregar_estado()
     if a.teste:
-        ok = enviar("✅ Teste do bot de preços: se você recebeu esta mensagem, está tudo configurado!", a.dry_run)
+        ok = enviar("✅ *Teste do bot de preços*: se você recebeu esta mensagem, está tudo configurado!", a.dry_run, estado=estado)
+        if not a.dry_run:
+            salvar_estado(estado)
         sys.exit(0 if ok or a.dry_run else 1)
 
     config = json.loads(ARQ_CONFIG.read_text(encoding="utf-8"))
     ajustes = config["ajustes"]
-    estado = carregar_estado()
     resultados = analisar(config)
 
     print(resumo_markdown(resultados))
@@ -421,7 +467,7 @@ def main():
     alertas = [r for r in resultados if deve_alertar(r, estado, ajustes)]
     if alertas:
         texto = "\n\n".join(msg_alerta(r, ajustes["cupons_por_loja_no_alerta"]) for r in alertas)
-        if enviar(texto, a.dry_run):
+        if enviar(texto, a.dry_run, estado=estado):
             for r in alertas:
                 estado["alertas"][r["produto"]["nome"]] = {
                     "preco": r["melhor"]["preco_final"],
@@ -433,7 +479,7 @@ def main():
     hoje = agora().strftime("%Y-%m-%d")
     hora_ok = agora().hour >= ajustes["hora_resumo_diario"] and estado.get("ultimo_resumo") != hoje
     if a.resumo or (ajustes.get("resumo_diario") and hora_ok):
-        if enviar(msg_resumo(resultados), a.dry_run):
+        if enviar(msg_resumo(resultados), a.dry_run, estado=estado):
             estado["ultimo_resumo"] = hoje
 
     for r in resultados:
