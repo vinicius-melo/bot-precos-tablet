@@ -356,6 +356,12 @@ def chat_telegram(token, estado, log=print):
                 return chat
     eu = (telegram_api(token, "getMe").get("result") or {}).get("username")
     tipos = sorted({k for u in atualizacoes for k in u if k != "update_id"})
+    hook = telegram_api(token, "getWebhookInfo").get("result") or {}
+    if hook.get("url"):
+        log(
+            f"[telegram] o bot tem um webhook ativo ({urllib.parse.urlparse(hook['url']).hostname}), que recebe as "
+            f"mensagens no lugar deste robô ({hook.get('pending_update_count', 0)} pendentes)"
+        )
     log(
         f"[telegram] não achei sua conversa com @{eu} ({len(atualizacoes)} atualizações: {tipos or 'nenhuma'}). "
         f"Abra t.me/{eu}, toque em Iniciar (/start) e rode de novo"
