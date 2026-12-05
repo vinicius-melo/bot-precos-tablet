@@ -1,5 +1,26 @@
 {
   "alertas": {},
-  "ultima_verificacao": {},
-  "ultimo_resumo": null
+  "ultima_verificacao": {
+    "Galaxy Tab S10 FE (10,9\") Wi-Fi": {
+      "loja": "Amazon",
+      "preco": 2649.65
+    },
+    "Galaxy Tab S10 FE+ (13\") 5G": {
+      "loja": "Amazon",
+      "preco": 3499.0
+    },
+    "Galaxy Tab S10 FE+ (13\") Wi-Fi": {
+      "loja": "Magazine Luiza",
+      "preco": 3021.57
+    },
+    "Galaxy Tab S10 Lite 128GB Wi-Fi": {
+      "loja": "KaBuM!",
+      "preco": 2249.0
+    },
+    "Galaxy Tab S10 Lite 256GB Wi-Fi": {
+      "loja": "Magazine Luiza",
+      "preco": 2510.07
+    }
+  },
+  "ultimo_resumo": "2026-12-04"
 }
