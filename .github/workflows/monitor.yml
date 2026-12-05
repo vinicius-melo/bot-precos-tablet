@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "normal = verificar agora | teste = mandar mensagem de teste | resumo = mandar resumo agora"
+        description: "normal = verificar agora | teste = mensagem de teste | resumo = resumo agora | exemplo = alerta de exemplo"
         type: choice
-        options: [normal, teste, resumo]
+        options: [normal, teste, resumo, exemplo]
         default: normal
 
 permissions:
@@ -40,6 +40,7 @@ jobs:
           case "$MODO" in
             teste)  python monitor.py --teste ;;
             resumo) python monitor.py --resumo ;;
+            exemplo) python monitor.py --exemplo ;;
             *)      python monitor.py ;;
           esac
 

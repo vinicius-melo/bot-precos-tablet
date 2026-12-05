@@ -52,7 +52,7 @@ Passo a passo em <https://www.callmebot.com/blog/free-api-whatsapp-messages/>. S
 **Actions → Monitor de preços → Run workflow →** modo `teste` → **Run workflow**.
 Em até 1 minuto deve chegar "✅ Teste do bot de preços" no Telegram.
 Se não chegar, confira se você tocou em **Iniciar** no seu bot e rode o teste de novo.
-Depois rode com o modo `resumo` para ver os preços atuais.
+Depois rode com o modo `resumo` para ver os preços atuais, ou `exemplo` para ver como chega um alerta (com o botão de compra).
 
 Pronto. A partir daí ele roda sozinho de hora em hora.
 
@@ -72,7 +72,7 @@ Em **Actions**, clique em qualquer execução. Aparece uma tabela com o melhor p
 ## Limitações (importante)
 - O bot só enxerga as lojas que o Zoom acompanha. Ofertas relâmpago do app de uma loja, ou cupons divulgados só em redes sociais, podem escapar.
 - Os cupons são conferidos pelo Zoom, mas o preço final é sempre o que aparece **no carrinho da loja**.
-- O link do alerta abre a oferta no Zoom, que leva para a loja.
+- O botão **🛒 Comprar** do alerta usa o mesmo link do botão "Ir à loja" do Zoom: abre o produto direto na loja, pronto para pôr no carrinho.
 - Se o Zoom mudar o site, o bot pode parar de funcionar. O GitHub te manda um e-mail quando uma execução falha.
 - O GitHub pausa tarefas agendadas de repositórios parados há 60 dias. O resumo diário salva o estado e mantém o repositório ativo.
 - Repositório privado: o plano grátis do GitHub dá 2.000 minutos/mês de Actions. O bot usa uns 750, então sobra bastante.

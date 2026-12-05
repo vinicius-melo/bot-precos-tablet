@@ -117,6 +117,8 @@ def ler_produto(html, url_pagina):
                 "valor_parcela": float(o.get("parcelValue") or 0),
                 "titulo": titulo,
                 "link": f"{url_pagina}?highlightedItemId={oid}",
+                # mesmo link do botão "Ir à loja" do Zoom: abre o produto direto no site da loja
+                "link_compra": f"{BASE}/lead?oid={oid}&channel=1",
             }
         )
     ofertas.sort(key=lambda x: x["preco"])
@@ -289,8 +291,15 @@ def msg_alerta(r, max_cupons):
     outros = [desc_cupom(c) for c in m.get("outros_cupons", [])][:max_cupons]
     if outros:
         linhas.append(f"🏷️ Outros cupons ativos na {m['loja']} (podem não valer p/ tablet, teste no carrinho): " + ", ".join(outros))
-    linhas.append(f"🛒 {m['link']}")
+    linhas.append(f"🛒 Comprar na {m['loja']}: {m['link_compra']}")
+    linhas.append(f"🔎 Comparar lojas: {r['url']}")
     return "\n".join(linhas)
+
+
+def botao_compra(r):
+    m = r["melhor"]
+    nome = r["produto"]["nome"].replace("Galaxy Tab ", "")
+    return (f"🛒 {nome} — {reais(m['preco_final'])} ({m['loja']})", m["link_compra"])
 
 
 def msg_resumo(resultados):
@@ -369,9 +378,11 @@ def chat_telegram(token, estado, log=print):
     return None
 
 
-def enviar(texto, dry_run=False, log=print, estado=None):
+def enviar(texto, dry_run=False, log=print, estado=None, botoes=None):
+    """botoes: lista de (texto, link) que viram botões clicáveis no Telegram."""
     if dry_run:
-        log("----- (dry-run) mensagem que seria enviada -----\n" + texto + "\n-----")
+        extra = "".join(f"\n[botão] {t} -> {u}" for t, u in botoes or [])
+        log("----- (dry-run) mensagem que seria enviada -----\n" + texto + extra + "\n-----")
         return True
     ok = False
     tel, chave = os.getenv("CALLMEBOT_PHONE"), os.getenv("CALLMEBOT_APIKEY")
@@ -398,14 +409,19 @@ def enviar(texto, dry_run=False, log=print, estado=None):
     chat = chat_telegram(token, estado, log) if token else None
     if token and chat:
         partes = [texto[i : i + 3500] for i in range(0, len(texto), 3500)]
-        for parte in partes:
+        teclado = (
+            json.dumps({"inline_keyboard": [[{"text": t[:60], "url": u}] for t, u in botoes]}) if botoes else None
+        )
+        for n, parte in enumerate(partes):
+            extra = {"reply_markup": teclado} if teclado and n == len(partes) - 1 else {}
             resp = telegram_api(
                 token,
                 "sendMessage",
-                {"chat_id": chat, "text": para_html_telegram(parte), "parse_mode": "HTML", "disable_web_page_preview": "true"},
+                {"chat_id": chat, "text": para_html_telegram(parte), "parse_mode": "HTML",
+                 "disable_web_page_preview": "true", **extra},
             )
             if not resp.get("ok"):  # se a formatação der problema, manda texto simples
-                resp = telegram_api(token, "sendMessage", {"chat_id": chat, "text": parte.replace("*", "")})
+                resp = telegram_api(token, "sendMessage", {"chat_id": chat, "text": parte.replace("*", ""), **extra})
             if resp.get("ok"):
                 log("[telegram] enviado")
                 ok = True
@@ -462,6 +478,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--teste", action="store_true")
     ap.add_argument("--resumo", action="store_true")
+    ap.add_argument("--exemplo", action="store_true", help="manda um alerta de exemplo com o modelo mais perto do alvo")
     a = ap.parse_args()
 
     estado = carregar_estado()
@@ -480,10 +497,18 @@ def main():
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(f"### Verificação de {agora():%d/%m/%Y %H:%M}\n\n" + resumo_markdown(resultados) + "\n")
 
+    if a.exemplo:
+        com_preco = [r for r in resultados if r.get("melhor")]
+        if com_preco:
+            r = min(com_preco, key=lambda x: x["melhor"]["preco_final"] - x["produto"]["preco_alvo"])
+            texto = "🧪 *EXEMPLO de alerta* (este preço ainda NÃO está no alvo)\n\n" + msg_alerta(r, ajustes["cupons_por_loja_no_alerta"])
+            enviar(texto, a.dry_run, estado=estado, botoes=[botao_compra(r)])
+        return
+
     alertas = [r for r in resultados if deve_alertar(r, estado, ajustes)]
     if alertas:
         texto = "\n\n".join(msg_alerta(r, ajustes["cupons_por_loja_no_alerta"]) for r in alertas)
-        if enviar(texto, a.dry_run, estado=estado):
+        if enviar(texto, a.dry_run, estado=estado, botoes=[botao_compra(r) for r in alertas]):
             for r in alertas:
                 estado["alertas"][r["produto"]["nome"]] = {
                     "preco": r["melhor"]["preco_final"],
