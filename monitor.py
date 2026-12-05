@@ -341,6 +341,9 @@ def chat_telegram(token, estado, log=print):
     if chat:
         return chat
     resp = telegram_api(token, "getUpdates")
+    if not resp.get("ok"):
+        log(f"[telegram] o Telegram recusou o token ({resp.get('description')}): confira se cadastrou o token mais recente")
+        return None
     for upd in reversed(resp.get("result") or []):
         msg = upd.get("message") or upd.get("edited_message") or {}
         if (msg.get("chat") or {}).get("type") == "private":
