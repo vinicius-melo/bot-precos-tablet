@@ -1,5 +1,9 @@
 {
   "alertas": {
+    "Galaxy Tab S10 FE (10,9\") Wi-Fi": {
+      "preco": 2220.0,
+      "quando": "2026-12-15T09:47:57-03:00"
+    },
     "Galaxy Tab S10 Lite 128GB Wi-Fi": {
       "preco": 1849.9,
       "quando": "2026-12-10T16:56:18-03:00"
@@ -7,8 +11,8 @@
   },
   "ultima_verificacao": {
     "Galaxy Tab S10 FE (10,9\") Wi-Fi": {
-      "loja": "KaBuM!",
-      "preco": 2844.87
+      "loja": "Amazon",
+      "preco": 2220.0
     },
     "Galaxy Tab S10 FE+ (13\") 5G": {
       "loja": "Amazon",
