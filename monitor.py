@@ -31,7 +31,7 @@ USER_AGENT = "Mozilla/5.0 (compatible; precobot-pessoal/1.0; monitor de precos d
 PASTA = Path(__file__).resolve().parent
 ARQ_CONFIG = PASTA / "config.json"
 ARQ_ESTADO = PASTA / "estado.json"
-PAUSA_ENTRE_PEDIDOS = 3  # segundos, para não sobrecarregar o site
+PAUSA_ENTRE_PEDIDOS = 2  # segundos, para não sobrecarregar o site
 
 # cupons que costumam exigir cartão/conta de um banco específico
 CUPOM_DE_BANCO = re.compile(
@@ -268,58 +268,88 @@ def analisar(config, log=print):
 
 
 # -------------------------------------------------------------------- mensagens
-def msg_alerta(r, max_cupons):
+def apelido(produto):
+    return produto["nome"].replace("Galaxy Tab ", "")
+
+
+def reais_curto(v):
+    """R$ 2.249 (sem centavos), para listas."""
+    return reais(round(v)).replace(",00", "")
+
+
+def linha_historico(r, preco):
+    if not r.get("menor_historico"):
+        return None
+    v, d = r["menor_historico"]
+    data = f" ({d[8:10]}/{d[5:7]})" if d else ""
+    if preco <= v:
+        return "🏆 É o *menor preço dos últimos 40 dias*!"
+    return f"📉 Menor preço dos últimos 40 dias: {reais_curto(v)}{data}"
+
+
+def msg_alerta(r, max_cupons=0):
     p, m = r["produto"], r["melhor"]
-    linhas = [f"🔔 *Preço bom: {p['nome']}*"]
-    parc = f" ou {m['parcelas']}x {reais(m['valor_parcela'])}" if m["parcelas"] > 1 else ""
-    mk = " (vendedor parceiro)" if m["marketplace"] else ""
-    linhas.append(f"💰 *{reais(m['preco'])}* à vista na *{m['loja']}*{mk}{parc}")
+    alvo, final = p["preco_alvo"], m["preco_final"]
+    folga = alvo - final
+    linhas = [
+        "🟢 *PREÇO NO ALVO!*",
+        f"📱 *{apelido(p)}*",
+        "",
+        f"💰 *{reais(final)}* na *{m['loja']}*" + (" (vendedor parceiro)" if m["marketplace"] else ""),
+    ]
     if m["cupom"]:
         c = m["cupom"]
-        val = f" (válido até {c['validade'].astimezone(TZ):%d/%m %H:%M})" if c["validade"] else ""
-        linhas.append(f"🎟️ Com o cupom *{c['codigo']}*: *{reais(m['preco_final'])}*{val}")
-    if m.get("cupom_banco"):
+        ate = f", válido até {c['validade'].astimezone(TZ):%d/%m às %Hh%M}" if c["validade"] else ""
+        linhas.append(f"🎟️ Preço já com o cupom *{c['codigo']}* (use no carrinho{ate}). Sem cupom: {reais(m['preco'])}")
+    else:
+        linhas.append("💳 Preço à vista (Pix/boleto)" + (f" · ou {m['parcelas']}x de {reais(m['valor_parcela'])}" if m["parcelas"] > 1 else ""))
+    linhas.append(
+        f"🎯 Seu alvo: {reais_curto(alvo)} → " + (f"*{reais(folga)} abaixo*" if folga >= 1 else "*exatamente no alvo*")
+    )
+    h = linha_historico(r, final)
+    if h:
+        linhas.append(h)
+    if m.get("cupom_banco") and m["preco_banco"] < final:
         c = m["cupom_banco"]
-        linhas.append(
-            f"🏦 Com o cupom *{c['codigo']}*: {reais(m['preco_banco'])} — mas parece exigir cartão/conta de banco específico"
-        )
-    linhas.append(f"🎯 Seu alvo: {reais(p['preco_alvo'])}")
-    if r.get("menor_historico"):
-        v, d = r["menor_historico"]
-        dd = f" em {d[8:10]}/{d[5:7]}" if d else ""
-        linhas.append(f"📉 Menor preço dos últimos ~40 dias: {reais(v)}{dd}")
+        linhas.append(f"🏦 Se tiver o cartão do cupom *{c['codigo']}*, sai por {reais(m['preco_banco'])}")
     outros = [desc_cupom(c) for c in m.get("outros_cupons", [])][:max_cupons]
     if outros:
-        linhas.append(f"🏷️ Outros cupons ativos na {m['loja']} (podem não valer p/ tablet, teste no carrinho): " + ", ".join(outros))
-    linhas.append(f"🛒 Comprar na {m['loja']}: {m['link_compra']}")
-    linhas.append(f"🔎 Comparar lojas: {r['url']}")
+        linhas.append("🏷️ Outros cupons da loja para testar: " + ", ".join(outros))
+    linhas += ["", "⚠️ Confira o valor no carrinho antes de pagar: ofertas acabam rápido."]
     return "\n".join(linhas)
 
 
-def botao_compra(r):
+def botoes_alerta(r):
     m = r["melhor"]
-    nome = r["produto"]["nome"].replace("Galaxy Tab ", "")
-    return (f"🛒 {nome} — {reais(m['preco_final'])} ({m['loja']})", m["link_compra"])
+    return [(f"🛒 Comprar na {m['loja']} — {reais(m['preco_final'])}", m["link_compra"]), ("🔎 Comparar lojas", r["url"])]
 
 
-def msg_resumo(resultados):
-    linhas = [f"📊 *Resumo dos tablets — {agora():%d/%m %H:%M}*"]
+def msg_resumo(resultados, estado=None):
+    anteriores = (estado or {}).get("precos_resumo", {})
+    linhas = [f"📊 *Resumo do dia — {agora():%d/%m}*", ""]
+    ok = [r for r in resultados if r.get("melhor")]
+    ok.sort(key=lambda r: r["melhor"]["preco_final"] / r["produto"]["preco_alvo"])
+    for r in ok:
+        p, m = r["produto"], r["melhor"]
+        final, alvo = m["preco_final"], p["preco_alvo"]
+        if final <= alvo:
+            cor, status = "🟢", "no alvo!"
+        else:
+            cor = "🟡" if final <= alvo * 1.10 else "🔴"
+            status = f"faltam {reais_curto(final - alvo)}"
+        linhas.append(f"{cor} *{apelido(p)}*")
+        detalhe = f"     {reais_curto(final)} na {m['loja']}" + (f" (cupom {m['cupom']['codigo']})" if m["cupom"] else "")
+        linhas.append(f"{detalhe} · alvo {reais_curto(alvo)} · {status}")
+        ant = anteriores.get(p["nome"])
+        if ant and abs(final - ant) >= 1:
+            seta = "⬇️ caiu" if final < ant else "⬆️ subiu"
+            linhas.append(f"     {seta} {reais_curto(abs(final - ant))} desde o último resumo")
+        linhas.append("")
     for r in resultados:
-        p = r["produto"]
-        if r.get("erro") or not r.get("melhor"):
-            linhas.append(f"• {p['nome']}: sem dados agora")
-            continue
-        m = r["melhor"]
-        dif = m["preco_final"] - p["preco_alvo"]
-        status = "✅ abaixo do alvo!" if dif <= 0 else f"faltam {reais(dif)}"
-        cup = f" c/ cupom {m['cupom']['codigo']}" if m["cupom"] else ""
-        banco = (
-            f" (ou {reais(m['preco_banco'])} c/ cupom de banco {m['cupom_banco']['codigo']})"
-            if m.get("cupom_banco") and m["preco_banco"] < m["preco_final"]
-            else ""
-        )
-        linhas.append(f"• {p['nome']}: *{reais(m['preco_final'])}*{cup} na {m['loja']}{banco} — {status}")
-    linhas.append("Você só recebe alerta quando algum ficar abaixo do alvo.")
+        if not r.get("melhor"):
+            linhas += [f"⚪ *{apelido(r['produto'])}*", "     sem ofertas no momento", ""]
+    linhas.append("🟢 no alvo · 🟡 até 10% acima · 🔴 mais de 10% acima")
+    linhas.append("Quando algum ficar 🟢, você recebe um alerta na hora.")
     return "\n".join(linhas)
 
 
@@ -387,9 +417,10 @@ def enviar(texto, dry_run=False, log=print, estado=None, botoes=None):
     ok = False
     tel, chave = os.getenv("CALLMEBOT_PHONE"), os.getenv("CALLMEBOT_APIKEY")
     if tel and chave:
+        texto_wpp = texto + "".join(f"\n{t}: {u}" for t, u in botoes or [])
         # mensagens longas são divididas (limite do link do CallMeBot)
         partes, atual = [], ""
-        for bloco in texto.split("\n"):
+        for bloco in texto_wpp.split("\n"):
             if len(atual) + len(bloco) > 900 and atual:
                 partes.append(atual)
                 atual = ""
@@ -501,15 +532,16 @@ def main():
         com_preco = [r for r in resultados if r.get("melhor")]
         if com_preco:
             r = min(com_preco, key=lambda x: x["melhor"]["preco_final"] - x["produto"]["preco_alvo"])
-            texto = "🧪 *EXEMPLO de alerta* (este preço ainda NÃO está no alvo)\n\n" + msg_alerta(r, ajustes["cupons_por_loja_no_alerta"])
-            enviar(texto, a.dry_run, estado=estado, botoes=[botao_compra(r)])
+            texto = "🧪 *EXEMPLO* — este preço ainda NÃO está no alvo, é só para você ver como chega o alerta\n\n" + msg_alerta(
+                r, ajustes["cupons_por_loja_no_alerta"]
+            )
+            enviar(texto, a.dry_run, estado=estado, botoes=botoes_alerta(r))
         return
 
     alertas = [r for r in resultados if deve_alertar(r, estado, ajustes)]
     if alertas:
-        texto = "\n\n".join(msg_alerta(r, ajustes["cupons_por_loja_no_alerta"]) for r in alertas)
-        if enviar(texto, a.dry_run, estado=estado, botoes=[botao_compra(r) for r in alertas]):
-            for r in alertas:
+        for r in alertas:  # uma mensagem por modelo, cada uma com seus botões
+            if enviar(msg_alerta(r, ajustes["cupons_por_loja_no_alerta"]), a.dry_run, estado=estado, botoes=botoes_alerta(r)):
                 estado["alertas"][r["produto"]["nome"]] = {
                     "preco": r["melhor"]["preco_final"],
                     "quando": agora().isoformat(timespec="seconds"),
@@ -520,8 +552,11 @@ def main():
     hoje = agora().strftime("%Y-%m-%d")
     hora_ok = agora().hour >= ajustes["hora_resumo_diario"] and estado.get("ultimo_resumo") != hoje
     if a.resumo or (ajustes.get("resumo_diario") and hora_ok):
-        if enviar(msg_resumo(resultados), a.dry_run, estado=estado):
+        if enviar(msg_resumo(resultados, estado), a.dry_run, estado=estado):
             estado["ultimo_resumo"] = hoje
+            estado["precos_resumo"] = {
+                r["produto"]["nome"]: r["melhor"]["preco_final"] for r in resultados if r.get("melhor")
+            }
 
     for r in resultados:
         if r.get("melhor"):

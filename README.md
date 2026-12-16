@@ -1,6 +1,6 @@
 # 🤖 Bot de preços — Galaxy Tab S10
 
-Robô que verifica **de hora em hora** os preços do Galaxy Tab S10 FE, S10 FE+ e S10 Lite,
+Robô que verifica **a cada 30 minutos** os preços do Galaxy Tab S10 FE, S10 FE+ e S10 Lite,
 cruza com os **cupons ativos** das lojas e te avisa no **Telegram** (ou WhatsApp) quando algum fica abaixo do preço que você quer pagar.
 
 ## Como funciona
@@ -54,7 +54,7 @@ Em até 1 minuto deve chegar "✅ Teste do bot de preços" no Telegram.
 Se não chegar, confira se você tocou em **Iniciar** no seu bot e rode o teste de novo.
 Depois rode com o modo `resumo` para ver os preços atuais, ou `exemplo` para ver como chega um alerta (com o botão de compra).
 
-Pronto. A partir daí ele roda sozinho de hora em hora.
+Pronto. A partir daí ele roda sozinho a cada 30 minutos.
 
 ---
 
@@ -75,7 +75,7 @@ Em **Actions**, clique em qualquer execução. Aparece uma tabela com o melhor p
 - O botão **🛒 Comprar** do alerta usa o mesmo link do botão "Ir à loja" do Zoom: abre o produto direto na loja, pronto para pôr no carrinho.
 - Se o Zoom mudar o site, o bot pode parar de funcionar. O GitHub te manda um e-mail quando uma execução falha.
 - O GitHub pausa tarefas agendadas de repositórios parados há 60 dias. O resumo diário salva o estado e mantém o repositório ativo.
-- Repositório privado: o plano grátis do GitHub dá 2.000 minutos/mês de Actions. O bot usa uns 750, então sobra bastante.
+- Repositório privado: o plano grátis do GitHub dá 2.000 minutos/mês de Actions. Verificando a cada 30 min, o bot usa uns 1.500.
 
 ## Rodar no computador (opcional)
 ```bash

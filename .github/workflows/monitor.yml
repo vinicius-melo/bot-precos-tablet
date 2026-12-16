@@ -2,7 +2,7 @@ name: Monitor de preços
 
 on:
   schedule:
-    - cron: "17 * * * *" # a cada hora (o GitHub pode atrasar alguns minutos)
+    - cron: "7,37 * * * *" # a cada 30 min (o GitHub pode atrasar ou pular horários)
   workflow_dispatch:
     inputs:
       modo:
@@ -25,10 +25,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: Verificar preços e cupons
         env:
           MODO: ${{ github.event.inputs.modo || 'normal' }}
@@ -38,10 +34,10 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           case "$MODO" in
-            teste)  python monitor.py --teste ;;
-            resumo) python monitor.py --resumo ;;
-            exemplo) python monitor.py --exemplo ;;
-            *)      python monitor.py ;;
+            teste)   python3 monitor.py --teste ;;
+            resumo)  python3 monitor.py --resumo ;;
+            exemplo) python3 monitor.py --exemplo ;;
+            *)       python3 monitor.py ;;
           esac
 
       - name: Salvar estado (evita alertas repetidos)

@@ -36,7 +36,7 @@
     "realertar_se_cair_mais_reais": 30,
     "resumo_diario": true,
     "hora_resumo_diario": 20,
-    "cupons_por_loja_no_alerta": 3,
+    "cupons_por_loja_no_alerta": 0,
     "cupons_de_banco_que_posso_usar": []
   }
 }
