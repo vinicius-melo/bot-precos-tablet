@@ -54,7 +54,17 @@ Em até 1 minuto deve chegar "✅ Teste do bot de preços" no Telegram.
 Se não chegar, confira se você tocou em **Iniciar** no seu bot e rode o teste de novo.
 Depois rode com o modo `resumo` para ver os preços atuais, ou `exemplo` para ver como chega um alerta (com o botão de compra).
 
-Pronto. A partir daí ele roda sozinho a cada 30 minutos.
+Pronto. A partir daí ele roda sozinho.
+
+### 5. Disparo a cada 30 min (cron-job.org)
+O agendamento do próprio GitHub atrasa e pula horários, então ele fica só como reserva (a cada 3 h).
+Quem dispara o bot a cada 30 min é o [cron-job.org](https://cron-job.org):
+- **URL:** `https://api.github.com/repos/vinicius-melo/bot-precos-tablet/actions/workflows/monitor.yml/dispatches`
+- **Método:** `POST` · **Corpo:** `{"ref":"main"}`
+- **Cabeçalhos:** `Accept: application/vnd.github+json`, `Authorization: Bearer <chave github_pat_...>`,
+  `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json`
+- A chave é um *fine-grained token* do GitHub com acesso só a este repositório e permissão **Actions: Read and write**.
+  Quando ela vencer, gere outra igual e troque no cron-job.org (o teste deve dar **204 No Content**).
 
 ---
 
