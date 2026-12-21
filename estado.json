@@ -10,8 +10,7 @@
     }
   },
   "precos_resumo": {
-    "Galaxy Tab S10 FE (10,9\") Wi-Fi": 2795.88,
-    "Galaxy Tab S10 FE+ (13\") 5G": 3499.0,
+    "Galaxy Tab S10 FE (10,9\") Wi-Fi": 2735.1,
     "Galaxy Tab S10 FE+ (13\") Wi-Fi": 3021.57,
     "Galaxy Tab S10 Lite 128GB Wi-Fi": 2304.72,
     "Galaxy Tab S10 Lite 256GB Wi-Fi": 2510.07
@@ -38,5 +37,5 @@
       "preco": 2510.07
     }
   },
-  "ultimo_resumo": "2026-12-20"
+  "ultimo_resumo": "2026-12-21"
 }
